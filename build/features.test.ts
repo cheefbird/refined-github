@@ -29,6 +29,7 @@ const noScreenshotExceptions = new Set([
 	'selection-in-new-tab',
 	'click-outside-modal',
 	'same-page-links',
+	'workflow-sidebar-filter',
 
 	'hide-navigation-hover-highlight', // TODO: Add side-by-side gif
 	'hide-inactive-deployments', // TODO: side-by-side png

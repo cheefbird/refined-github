@@ -994,5 +994,10 @@
 		"description": "Warns you when unchecking <code>Allow edits from maintainers</code>, as it’s maintainer-hostile.",
 		"css": true,
 		"screenshot": "https://user-images.githubusercontent.com/1402241/53151888-24101380-35ef-11e9-8d30-d6315ad97325.gif"
+	},
+	{
+		"id": "workflow-sidebar-filter",
+		"description": "Adds a search filter to the Actions sidebar to quickly find workflows in repos with many of them.",
+		"screenshot": null
 	}
 ]
