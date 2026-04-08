@@ -190,5 +190,6 @@
 	"view-last-pr-deployment",
 	"visit-tag",
 	"warn-pr-from-master",
-	"warning-for-disallow-edits"
+	"warning-for-disallow-edits",
+	"workflow-sidebar-filter"
 ]
