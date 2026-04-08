@@ -1,7 +1,7 @@
 import 'webext-base-css/webext-base.css';
 import './options.css';
 import {$, $optional} from 'select-dom/strict.js';
-import {$$} from 'select-dom';
+import {$$, elementExists} from 'select-dom';
 import fitTextarea from 'fit-textarea';
 import {enableTabToIndent} from 'indent-textarea';
 import delegate, {type DelegateEvent} from 'delegate-it';
@@ -40,7 +40,13 @@ async function findFeatureHandler(this: HTMLButtonElement): Promise<void> {
 	$('#find-feature-message').hidden = false;
 }
 
+let hasScrolledToTarget = false;
+
 function focusSection({delegateTarget: section}: DelegateEvent<Event, HTMLDetailsElement>): void {
+	if (!hasScrolledToTarget && elementExists(':target')) {
+		return;
+	}
+
 	const rect = section.getBoundingClientRect();
 	if (rect.bottom > window.innerHeight || rect.top < 0) {
 		section.scrollIntoView({behavior: 'smooth', block: 'nearest'});
@@ -63,7 +69,7 @@ function updateRateLink(): void {
 		return;
 	}
 
-	$('a#rate-link').href = isFirefox() ? 'https://addons.mozilla.org/en-US/firefox/addon/refined-github-' : 'https://apps.apple.com/app/id1519867270?action=write-review';
+	$('a#rate-link').href = isFirefox() ? 'https://addons.mozilla.org/firefox/addon/refined-github-' : 'https://apps.apple.com/app/id1519867270?action=write-review';
 }
 
 function isEnterprise(): boolean {
@@ -134,8 +140,6 @@ async function generateDom(): Promise<void> {
 
 	// Show stored CSS hotfixes
 	void showStoredCssHotfixes();
-
-	$('#version').textContent = version;
 }
 
 function addEventListeners(): void {
@@ -178,9 +182,33 @@ function addEventListeners(): void {
 	$('#fetch-hotfixes').addEventListener('click', fetchHotfixes);
 }
 
+function scrollTargetIntoView(): void {
+	const {hash} = location;
+	if (!hash) {
+		return;
+	}
+
+	const element = $optional(hash);
+	if (!element) {
+		return;
+	}
+
+	const details = element.closest('details');
+	if (details) {
+		details.open = true;
+	}
+
+	element.scrollIntoView({
+		block: 'start',
+	});
+
+	hasScrolledToTarget = true;
+}
+
 async function init(): Promise<void> {
 	await generateDom();
 	addEventListeners();
+	scrollTargetIntoView();
 }
 
 void init();

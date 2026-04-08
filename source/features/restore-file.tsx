@@ -2,7 +2,6 @@ import React from 'dom-chef';
 import {$, $optional} from 'select-dom/strict.js';
 import delegate, {type DelegateEvent} from 'delegate-it';
 import * as pageDetect from 'github-url-detection';
-import {stringToBase64} from 'uint8array-extras';
 import UndoIcon from 'octicons-plain-react/Undo';
 
 import features from '../feature-manager.js';
@@ -32,16 +31,17 @@ async function getHeadReference(): Promise<string> {
 
 async function getFile(filePath: string): Promise<string | undefined> {
 	const ref = await getMergeBaseReference();
-	const {textContent} = await api.v3(
+	const {content, httpStatus} = await api.v3(
 		`contents/${filePath}?ref=${ref}`,
 		{
-			json: false,
+			responseFormat: 'base64',
+			ignoreHttpStatus: 404,
 			headers: {
-				Accept: 'application/vnd.github.raw',
+				accept: 'application/vnd.github.raw',
 			},
 		},
 	);
-	return textContent;
+	return httpStatus === 404 ? undefined : content;
 }
 
 async function discardChanges(progress: (message: string) => void, originalFileName: string, newFileName: string, headline: string): Promise<void> {
@@ -50,10 +50,10 @@ async function discardChanges(progress: (message: string) => void, originalFileN
 		getFile(originalFileName),
 	]);
 
-	const isNewFile = !file;
+	const isNewFile = file === undefined;
 	const isRenamed = originalFileName !== newFileName;
 
-	const contents = file ? stringToBase64(file) : '';
+	const contents = file ?? '';
 	const deleteNewFile = {deletions: [{path: newFileName}]};
 	const restoreOldFile = {additions: [{path: originalFileName, contents}]};
 	const fileChanges = isRenamed
@@ -154,17 +154,24 @@ function addLegacyMenuItem(editFile: HTMLAnchorElement): void {
 	);
 }
 
-// New React view handler: track the file container and add menu item
-function handleMenuOpening({delegateTarget}: DelegateEvent<MouseEvent, HTMLElement>): void {
-	// Track the file container for later removal
-	focusedFileContainer = delegateTarget.closest('div[id^="diff-"]')!;
+function handleMenuOpening({delegateTarget: menuButton}: DelegateEvent): void {
+	// Don't run if the menu has been closed
+	if (menuButton.ariaExpanded === 'false') {
+		return;
+	}
 
-	// Wait for the menu to be rendered
+	// Track the file container for later removal
+	focusedFileContainer = menuButton.closest('div[id^="diff-"]')!;
+
+	// Wait for the menu DOM to be created, but not rendered
 	requestAnimationFrame(() => {
 		const editFile = $('[class^="prc-ActionList-ActionListItem"]:has(.octicon-pencil)');
 		const discardItem = editFile.cloneNode(true);
 		discardItem.classList.add('rgh-restore-file');
-		$('a', discardItem).removeAttribute('href');
+		const link = $('a', discardItem);
+		link.ariaKeyShortcuts = 'd';
+		link.removeAttribute('href');
+		link.removeAttribute('aria-labelledby');
 		$('[class^="prc-ActionList-ItemLabel"]', discardItem).textContent = 'Discard changes';
 		$('[class^="prc-ActionList-LeadingVisual"]', discardItem).replaceChildren(<UndoIcon />);
 
@@ -201,7 +208,8 @@ void features.add(import.meta.url, {
 
 Test URLs:
 
-https://github.com/refined-github/sandbox/pull/16/files
-https://github.com/refined-github/sandbox/pull/29/files
+https://github.com/refined-github/sandbox/pull/16/changes
+https://github.com/refined-github/sandbox/pull/29/changes
+https://github.com/refined-github/sandbox/pull/128/changes
 
 */

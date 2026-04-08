@@ -21,7 +21,7 @@ export const isMac = navigator.userAgent.includes('Macintosh');
 type Not<Yes, Not> = Yes extends Not ? never : Yes;
 type UnslashedString<S extends string> = Not<S, `/${string}` | `${string}/`>;
 
-export function buildRepoURL<S extends string>(...pathParts: RequireAtLeastOne<Array<UnslashedString<S> | number>, 0>): string {
+export function buildRepoUrl<S extends string>(...pathParts: RequireAtLeastOne<Array<UnslashedString<S> | number>, 0>): string {
 	for (const part of pathParts) {
 		if (typeof part === 'string' && /^\/|\/$/.test(part)) {
 			throw new TypeError('The path parts shouldn’t start or end with a slash: ' + part);
@@ -125,7 +125,23 @@ export async function isArchivedRepoAsync(): Promise<boolean> {
 	return pageDetect.isArchivedRepo();
 }
 
-export const userCanLikelyMergePR = (): boolean => elementExists('.discussion-sidebar-item .octicon-lock');
+export const userCanLikelyMergePr = (): boolean => elementExists('.discussion-sidebar-item .octicon-lock');
+
+const navigationBarSelector = `:is(${[
+	'.GlobalNav',
+	// Remove after June 2026
+	'.js-repo-nav',
+].join(',')})`;
+
+export function areIssuesEnabled(): boolean {
+	const repo = getRepo()!;
+	return elementExists(`${navigationBarSelector} a[href="/${repo.nameWithOwner}/issues"]`);
+}
+
+export function areDiscussionsEnabled(): boolean {
+	const repo = getRepo()!;
+	return elementExists(`${navigationBarSelector} a[href="/${repo.nameWithOwner}/discussions"]`);
+}
 
 export const cacheByRepo = (): string => getRepo()!.nameWithOwner;
 
@@ -183,16 +199,14 @@ export function multilineAriaLabel(...lines: string[]): string {
 }
 
 export function scrollIntoViewIfNeeded(element: Element): void {
-	// @ts-expect-error No Firefox support https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollIntoViewIfNeeded
+	// @ts-expect-error No Firefox support https://developer.mozilla.org/docs/Web/API/Element/scrollIntoViewIfNeeded
 	(element.scrollIntoViewIfNeeded ?? element.scrollIntoView).call(element);
 }
 
 function getConversationAuthor(): string | undefined {
 	return $optional([
-		// Old view (PRs)
-		'#partial-discussion-header .gh-header-meta .author',
-		// New view (issues)
-		'[data-testid="issue-body-header-author"]',
+		'.js-command-palette-pull-body .author', // PR conversation
+		'[data-testid="issue-body-header-author"]', // Issue conversation
 	])?.textContent;
 }
 

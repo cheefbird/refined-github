@@ -1,3 +1,4 @@
+import React from 'dom-chef';
 import {CachedFunction} from 'webext-storage-cache';
 import {countElements} from 'select-dom';
 import {$, $optional} from 'select-dom/strict.js';
@@ -10,7 +11,7 @@ import api from '../github-helpers/api.js';
 import getTabCount from '../github-helpers/get-tab-count.js';
 import looseParseInt from '../helpers/loose-parse-int.js';
 import abbreviateNumber from '../helpers/abbreviate-number.js';
-import {buildRepoURL, cacheByRepo, getRepo} from '../github-helpers/index.js';
+import {buildRepoUrl, cacheByRepo, getRepo} from '../github-helpers/index.js';
 import {unhideOverflowDropdown} from './more-dropdown-links.js';
 
 async function canUserEditOrganization(): Promise<boolean> {
@@ -27,7 +28,12 @@ function mustKeepTab(tab: HTMLElement): boolean {
 }
 
 function setTabCounter(tab: HTMLElement, count: number): void {
-	const tabCounter = $('.Counter', tab);
+	let tabCounter = $optional('.Counter, .num', tab);
+	if (!tabCounter) {
+		tabCounter = <span className="Counter" /> as HTMLSpanElement;
+		tab.append(<span data-component="counter">{tabCounter}</span>);
+	}
+
 	tabCounter.textContent = abbreviateNumber(count);
 	tabCounter.title = count > 999 ? String(count) : '';
 }
@@ -50,7 +56,7 @@ function onlyShowInDropdown(id: string): void {
 
 const wikiPageCount = new CachedFunction('wiki-page-count', {
 	async updater(): Promise<number> {
-		const dom = await fetchDom(buildRepoURL('wiki'));
+		const dom = await fetchDom(buildRepoUrl('wiki'));
 		const counter = dom.querySelector('#wiki-pages-box .Counter');
 
 		if (counter) {

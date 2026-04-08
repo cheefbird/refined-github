@@ -14,9 +14,9 @@ type Arrayable<X> = X | X[];
 type AnyObject = Record<string, any>;
 type Deinit = {disconnect: VoidFunction} | {clear: VoidFunction} | {destroy: VoidFunction} | {abort: VoidFunction} | VoidFunction;
 
-type FeatureID = string & {feature: true};
+type FeatureId = string & {feature: true};
 interface FeatureMeta {
-	id: FeatureID;
+	id: FeatureId;
 	description: string;
 	screenshot: string | null; // eslint-disable-line @typescript-eslint/no-restricted-types -- We use `null` in the JSON file
 	css?: true;
@@ -47,6 +47,7 @@ interface GlobalEventHandlersEventMap {
 	'page:loaded': CustomEvent;
 	'turbo:visit': CustomEvent;
 	'session:resume': CustomEvent;
+	itemActivated: CustomEvent;
 	// No input:InputEvent match
 	// https://github.com/microsoft/TypeScript-DOM-lib-generator/issues/1174#issuecomment-933042088
 }
@@ -65,6 +66,10 @@ declare namespace JSX {
 		'batch-deferred-content': IntrinsicElements.div;
 		'time-ago': IntrinsicElements.div & {datetime: string; format?: string};
 		'anchored-position': IntrinsicElements.div;
+		'action-menu': IntrinsicElements.HTMLELement;
+		'focus-group': IntrinsicElements.HTMLELement;
+		'action-list': IntrinsicElements.HTMLELement;
+		'tool-tip': IntrinsicElements.HTMLElement;
 	}
 
 	type BaseElement = IntrinsicElements['div'];

@@ -8,17 +8,17 @@ import {linkifyIssuesToDom, type Options as LinkifyIssuesOptions} from 'linkify-
 
 import getTextNodes from '../helpers/get-text-nodes.js';
 import parseBackticksCore from './parse-backticks.js';
-import {buildRepoURL} from './index.js';
+import {buildRepoUrl} from './index.js';
 
 // Shared class necessary to avoid also shortening the links
-export const linkifiedURLClass = 'rgh-linkified-code';
-const linkifiedURLSelector = '.rgh-linkified-code';
+export const linkifiedUrlClass = 'rgh-linkified-code';
+const linkifiedUrlSelector = '.rgh-linkified-code';
 
 export const codeElementsSelector = [
 	// Sometimes formatted diffs are loaded later and discard our formatting #5870
 	'.blob-code-inner:not(deferred-diff-lines.awaiting-highlight *)', // Code lines
 	':is(.snippet-clipboard-content, .highlight) > pre.notranslate', // Code blocks in comments. May be wrapped twice
-	'.comment-body code:not(a code, pre code)', // Inline code in comments
+	'.markdown-body code:not(a code, pre code)', // Inline code in comments
 	'.diff-text-inner',
 	'.react-file-line',
 ];
@@ -33,7 +33,7 @@ export function shortenLink(link: HTMLAnchorElement): void {
 }
 
 // https://github.com/refined-github/refined-github/issues/6336#issuecomment-1498645639
-export function createInvisibleAnchors(element: HTMLElement): void {
+export function repositionAnchors(element: HTMLElement): void {
 	// TODO: bump min firefox version to 147 and safari to 26 in 2027
 	if (!CSS.supports('anchor-name: --test')) {
 		return;
@@ -54,14 +54,12 @@ export function createInvisibleAnchors(element: HTMLElement): void {
 
 	const links = $$('a', codeLine);
 	for (const [index, link] of links.entries()) {
-		const clonedLink = link.cloneNode(true);
-		clonedLink.className += ` ${codeLine.className} rgh-invisible-anchored-link`;
 		const anchor = `--rgh-${codeLine.id}-${index}`;
+		link.replaceWith(<span style={{anchorName: anchor, opacity: 0}}>{link.textContent}</span>);
+		link.className = 'react-code-text rgh-anchored-link';
 		// @ts-expect-error -- Not widely available yet
-		link.style.anchorName = anchor;
-		// @ts-expect-error -- Not widely available yet
-		clonedLink.style.positionAnchor = anchor;
-		container.prepend(clonedLink);
+		link.style.positionAnchor = anchor;
+		container.prepend(link);
 	}
 
 	// Hide overflow
@@ -79,7 +77,7 @@ export function linkifyIssues(
 		baseUrl: '',
 		...options,
 		attributes: {
-			class: linkifiedURLClass, // Necessary to avoid also shortening the links
+			class: linkifiedUrlClass, // Necessary to avoid also shortening the links
 			...options.attributes,
 		},
 	});
@@ -100,15 +98,15 @@ export function linkifyIssues(
 	}
 
 	zipTextNodes(element, linkified);
-	createInvisibleAnchors(element);
+	repositionAnchors(element);
 }
 
-export function linkifyURLs(element: HTMLElement): void {
+export function linkifyUrls(element: HTMLElement): void {
 	if (element.textContent.length < 15) { // Must be long enough for a URL
 		return;
 	}
 
-	if (elementExists(linkifiedURLSelector, element)) {
+	if (elementExists(linkifiedUrlSelector, element)) {
 		console.warn('Links already exist', element);
 		throw new Error('Links already exist');
 	}
@@ -116,7 +114,7 @@ export function linkifyURLs(element: HTMLElement): void {
 	const linkified = linkifyUrlsToDom(element.textContent, {
 		attributes: {
 			rel: 'noreferrer noopener',
-			class: linkifiedURLClass, // Necessary to avoid also shortening the links
+			class: linkifiedUrlClass, // Necessary to avoid also shortening the links
 		},
 	});
 
@@ -125,7 +123,7 @@ export function linkifyURLs(element: HTMLElement): void {
 	}
 
 	zipTextNodes(element, linkified);
-	createInvisibleAnchors(element);
+	repositionAnchors(element);
 }
 
 export function parseBackticks(element: Element): void {
@@ -144,9 +142,9 @@ export function linkifyCommit(sha: string): JSX.Element {
 		<code>
 			<a
 				className="Link--secondary"
-				href={buildRepoURL('commit', sha)}
+				href={buildRepoUrl('commit', sha)}
 				data-hovercard-type="commit"
-				data-hovercard-url={buildRepoURL('commit', sha, 'hovercard')}
+				data-hovercard-url={buildRepoUrl('commit', sha, 'hovercard')}
 			>
 				{sha.slice(0, 7)}
 			</a>
